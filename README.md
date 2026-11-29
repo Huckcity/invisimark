@@ -235,7 +235,7 @@ Other limits:
 * The mark says "marked as AI", not who made the file. Only signed metadata shows origin, and most platforms strip it. A private tile added with `--provider-key` lets a provider recognise its own output after the public tile is subtracted, but it can be copied too, so it doesn't prove origin. It holds up about as well as the public mark against everyday changes, though it's weaker on heavy crops and stacked changes (`bench/results/ai-provider.md`).
 * Audio and text are not covered.
 
-Using this does not by itself make anyone compliant with the AI Act.
+Using this does not by itself make anyone compliant with the AI Act. What is and is not covered is listed in `docs/article-50.md`.
 
 ## Install
 
@@ -280,7 +280,7 @@ deterrent. The mark itself holds no personal data, but the ledger does (names, d
 ## Development
 
 ```
-uv run pytest                                  # 59 tests, about three minutes
+uv run pytest                                  # the full suite, about nine minutes (see CI)
 uv run python bench/attacks.py CLIP.mp4        # the 27-attack video matrix, strength auto
 uv run python bench/images.py STILL.png        # the 17-attack image matrix
 uv run python bench/null_study.py CLIP.mp4     # how high does the statistic get when there is nothing to find
