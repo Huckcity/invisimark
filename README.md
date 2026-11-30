@@ -38,7 +38,7 @@ thresholds described below, with nobody else near.
 |---|---|---|---|---|
 | `bbb` | textured animation | 2.1 (auto) | 40.8 dB (plain re-encode: 43.6) | **27 / 27** |
 | `jelly` | natural footage | 1.75 (auto) | 43.3 dB (plain re-encode: 47.1) | **26 / 27**, misses 426x240 |
-| `sintel` | flat shading, dark scenes | 2.6 (ceiling) | 41.2 dB (plain re-encode: 50.7) | 21 / 27, flagged **weak** |
+| `sintel` | flat shading, dark scenes | 2.6 (ceiling) | 42.0 dB (plain re-encode: 50.7) | 21 / 27, flagged **weak** |
 
 The 27 attacks: x264 at crf 23, 28 and 34; H.265 crf 30; VP9 crf 40; downscale to 720p@2 Mbps, 480p@1 Mbps, 360p
 and 240p; upscale to 1080p; 24 and 15 fps; crop 10% and 25%; zoom to 80%; reframe to 9:16 vertical; brightness,
@@ -46,8 +46,21 @@ contrast, saturation and gamma shifts; Gaussian blur at sigma 1 and 2; sharpen; 
 a screen recording of the player inside a 1920x1080 desktop, at two sizes; a 2 s trim; and a worst case that
 stacks downscale, crop, blur, a brightness shift and crf 32.
 
-These are three clips from one source of open test footage, so read them as a sketch of the range, not a guarantee
-for your material. `issue` re-measures on *your* file before it marks anything.
+These are three 10-second clips of open test footage (the 720p encodes of Big Buck Bunny, Jellyfish and Sintel from
+test-videos.co.uk), so read them as a sketch of the range, not a guarantee for your material. `issue` re-measures on
+*your* file before it marks anything. The clips are pinned by checksum in `bench/footage.py`, so you can rerun the
+table yourself:
+
+```
+uv run python bench/footage.py fetch footage
+uv run python bench/attacks.py footage/bbb720.mp4 footage/jelly720.mp4 footage/sintel720.mp4 --out video.md
+```
+
+With the same ffmpeg build, two runs agree row for row except the two bitrate-capped attacks (`720p_2M`, `480p_1M`),
+whose scores move by up to 1 z between runs because x264's multithreaded rate control is not deterministic. A
+different ffmpeg build moves scores further: against the previous table, made with an unrecorded build, identity
+scores moved by up to 0.4 z on `bbb`, 2.3 on `jelly` and 5.9 on `sintel`. Across all of these runs, every clip named or
+missed exactly the same attacks.
 
 **Images** (17 attacks each; `bench/results/images.md`). 1280x720 stills cut from the clips: `jelly` and `sintel` named
 **17 / 17**, `bbb` 16 / 17 (it misses a 60% crop at the very low strength of 0.85, PSNR 48.6 dB). The attacks include
@@ -282,6 +295,7 @@ deterrent. The mark itself holds no personal data, but the ledger does (names, d
 ```
 uv run pytest                                  # the full suite, about nine minutes (see CI)
 uv run python bench/attacks.py CLIP.mp4        # the 27-attack video matrix, strength auto
+uv run python bench/footage.py fetch DIR       # the pinned open clips behind bench/results/video.md
 uv run python bench/images.py STILL.png        # the 17-attack image matrix
 uv run python bench/null_study.py CLIP.mp4     # how high does the statistic get when there is nothing to find
 ```
