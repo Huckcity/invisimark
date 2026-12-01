@@ -32,13 +32,18 @@ Measured, not claimed. `bench/` marks a clip, mangles the marked file the way le
 with 500 wrong names plus the right one in the list. "Named" means the right recipient was accused, at the
 thresholds described below, with nobody else near.
 
-**Video** (720p, 10 s clips, 27 attacks each; `bench/results/video.md`)
+Every number in the tables and summaries below is generated from the results files in `bench/results/` by
+`bench/readme_numbers.py`, and CI fails if the README and the results disagree.
+
+<!-- numbers:video -->
+**Video** (720p, 10 s clips, 27 attacks each; `bench/results/video.md`, commit `d44bb17`, ffmpeg 5.1.9, 2026-11-30)
 
 | clip | picture | strength | PSNR vs original | named |
 |---|---|---|---|---|
 | `bbb` | textured animation | 2.1 (auto) | 40.8 dB (plain re-encode: 43.6) | **27 / 27** |
-| `jelly` | natural footage | 1.75 (auto) | 43.3 dB (plain re-encode: 47.1) | **26 / 27**, misses 426x240 |
-| `sintel` | flat shading, dark scenes | 2.6 (ceiling) | 42.0 dB (plain re-encode: 50.7) | 21 / 27, flagged **weak** |
+| `jelly` | natural footage | 1.75 (auto) | 43.3 dB (plain re-encode: 47.1) | **26 / 27**, misses `240p` |
+| `sintel` | flat shading, dark scenes | 2.6 (ceiling) | 42.0 dB (plain re-encode: 50.7) | 21 / 27, flagged **weak**; misses `crf34`, `360p`, `240p`, `blur2`, `screenrec_small`, `worst` |
+<!-- /numbers:video -->
 
 The 27 attacks: x264 at crf 23, 28 and 34; H.265 crf 30; VP9 crf 40; downscale to 720p@2 Mbps, 480p@1 Mbps, 360p
 and 240p; upscale to 1080p; 24 and 15 fps; crop 10% and 25%; zoom to 80%; reframe to 9:16 vertical; brightness,
@@ -62,16 +67,28 @@ different ffmpeg build moves scores further: against the previous table, made wi
 scores moved by up to 0.4 z on `bbb`, 2.3 on `jelly` and 5.9 on `sintel`. Across all of these runs, every clip named or
 missed exactly the same attacks.
 
-**Images** (17 attacks each; `bench/results/images.md`). 1280x720 stills cut from the clips: `jelly` and `sintel` named
-**17 / 17**, `bbb` 16 / 17 (it misses a 60% crop at the very low strength of 0.85, PSNR 48.6 dB). The attacks include
-JPEG quality 30, 80% and 60% crops, half size, a chat-app resize-and-recompress, a screenshot, mirroring and a combined
-worst case. Small stock photos work too: 600x400 named 15 / 17 and 512x512 named 15 / 17 (flagged weak); both miss the
-60% crop and the stacked worst case.
+<!-- numbers:images -->
+**Images** (17 attacks each; `bench/results/images.md`)
 
+| image | source | size | strength | PSNR vs original | named |
+|---|---|---|---|---|---|
+| `bbb` | still from `bbb` | 1280x720 | 0.85 (auto) | 48.6 dB | **16 / 17**, misses `crop60` |
+| `jelly` | still from `jelly` | 1280x720 | 1.75 (auto) | 43.2 dB | **17 / 17** |
+| `sintel` | still from `sintel` | 1280x720 | 2.1 (auto) | 41.9 dB | **17 / 17** |
+| `coffee` | stock photo | 600x400 | 2.1 (auto) | 41.6 dB | **15 / 17**, misses `crop60`, `worst` |
+| `astronaut` | stock photo | 512x512 | 2.6 (ceiling) | 39.9 dB | 15 / 17, flagged **weak**; misses `crop60`, `worst` |
+<!-- /numbers:images -->
+
+The stills are 1280x720 frames cut from the video clips; `coffee` and `astronaut` are small stock photos. The attacks
+include JPEG quality 30, 80% and 60% crops, half size, a chat-app resize-and-recompress, a screenshot, mirroring and a
+combined worst case. The 60% crop and the stacked worst case are what the small photos miss.
+
+<!-- numbers:null-study -->
 **False accusations** (`bench/results/null_study.txt`): 260 runs on unmarked images and videos, and on marked videos
-traced with a wrong key, a different random key each time. The sync statistic had a mean of 5.0, a standard deviation
-of 0.6 and a maximum of 6.6; it needs 7.5 to count as a mark on its own, and nothing got there. The best of 200 wrong
-names scored 4.4 at most against a threshold of 6.0. Nobody was named, and nothing was called marked.
+traced with a wrong key, a different random key each time. The sync statistic had a mean of 5.0, a standard deviation of
+0.6 and a maximum of 6.6; it needs 7.5 to count as a mark on its own, and nothing got there. The best of 200 wrong names
+scored 4.4 at most against a threshold of 6.0. Nobody was named, and nothing was called marked.
+<!-- /numbers:null-study -->
 
 **Speed**: marking a 10 s 720p clip takes about 8-10 s per recipient, plus 35-50 s of calibration once per master.
 Tracing a video typically takes 10-30 s. A 12 megapixel photo marks in about a second and traces in about 9.
@@ -218,14 +235,16 @@ Metadata: a C2PA manifest signed by Acme. The signature is intact, ...
 
 `invisimark dev-cert` makes a throwaway certificate for trying this out. `invisimark report-key`, `check --report-key` and `verify-report` produce and verify signed detection results. The format is in `docs/spec.md`, so anyone can write their own detector.
 
-Measured at the default strength (`bench/results/ai.md`, PSNR about 43 dB), on 12 photographs at 1024 px:
+<!-- numbers:ai-table -->
+Measured at the default strength of 1.75 (`bench/results/ai.md`, PSNR about 43 dB), on 12 photographs at 1024 px:
 
 | change | detected |
 |---|---|
-| untouched, JPEG down to quality 30, WebP, half size, 1.5x, chat-app recompression, screenshot, contrast, blur, grain, mirror, 90-degree turn, blurred region, crops to 80% and 60% | **12 / 12** each |
+| untouched, JPEG down to quality 30, WebP, half size, 1.5x, chat-app recompression, screenshot, contrast, blur, grain, mirror, 90-degree turn, blurred region, crops to 80% and 60%, half size plus crop | **12 / 12** each |
 | tilts of 1, 3, 5 and 10 degrees; one axis stretched to 4:3 or 16:9 | **12 / 12** each |
 | stacked worst case | 11 / 12 |
-| **tilt of 25 degrees; tilt plus half size; both axes scaled differently** | **0 / 12** |
+| **tilt of 25 degrees; tilt plus half size; both axes scaled differently** | **0 / 12** each |
+<!-- /numbers:ai-table -->
 
 The search for tilts covers up to 15 degrees at 0.7x to 1.3x size, and one-axis stretches from 0.45x to 2.2x. It adds about 8 seconds to any check that does not find a mark straight away.
 
@@ -240,7 +259,9 @@ The search for tilts covers up to 15 degrees at 0.7x to 1.3x size, and one-axis 
 
 So the public mark helps with accidental loss, such as recompression, not with someone determined. Its key is published, which is what lets anyone check it and also what makes removal this easy. No generative model was run, so real regeneration may do much better than the stand-ins.
 
+<!-- numbers:ai-null -->
 **False positives** (`bench/results/ai-null.txt`): none on 768 variants of 24 unmarked images. The highest score was 6.81 against a threshold of 8.0. The variants are not independent, so read the 0.39% upper bound as optimistic.
+<!-- /numbers:ai-null -->
 
 Other limits:
 
