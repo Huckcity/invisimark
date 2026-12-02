@@ -1,0 +1,34 @@
+# Changelog
+
+Notable changes to Invisimark, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
+version numbers follow [PEP 440](https://peps.python.org/pep-0440/), so a release candidate is written `0.2.0rc1`
+and its git tag `v0.2.0rc1`.
+
+Every release has a dated section here before it is tagged; the release build refuses a tag without one and ships the
+section as its release notes. Measured figures are not repeated here: they live in `bench/results/`, and the README's
+numbers are generated from those files.
+
+## [Unreleased]
+
+## [0.2.0rc1] - 2026-12-02
+
+Release candidate for the first release. It exists to prove the release build end to end; it is not published to PyPI
+or to a container registry.
+
+### Added
+
+- Leak tracing: `keygen`, `issue FILE --to NAME ...` (one individually marked copy per recipient, recorded in a local
+  ledger), `trace LEAKED` (names the recipient, or says the mark is present but nobody can be named, or that there is
+  no mark) and `inspect`. Works on images and video, entirely locally.
+- Courses: `course issue|trace` marks A/B variants of each segment, so a whole course is rendered once per lesson rather
+  than once per student.
+- Marking AI output: `mark` adds the public `invisimark-public-v1` watermark and, given a certificate and key, a signed
+  C2PA manifest; `check` lets anyone look for either. `dev-cert` makes a throwaway certificate for testing.
+  `report-key`, `check --report-key` and `verify-report` produce and verify signed detection results. The detection
+  format is documented in `docs/spec.md`.
+- `serve`: a local web app bound to 127.0.0.1 with a per-launch token.
+- `host`: a public, anonymous, capped service (`docs/self-hosting.md`), and a Dockerfile that runs it.
+- Benchmarks: the video, image and AI-marking attack matrices, the false-accusation study and the AI false-positive
+  study in `bench/`, with results in `bench/results/`. Video footage is fetched from a pinned source and verified by
+  checksum; `bench/readme_numbers.py` regenerates the README's figures from the results files.
+- `docs/article-50.md`: what the AI marking does and does not cover against Article 50 of the EU AI Act.

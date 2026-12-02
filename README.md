@@ -321,6 +321,8 @@ uv run python bench/images.py STILL.png        # the 17-attack image matrix
 uv run python bench/null_study.py CLIP.mp4     # how high does the statistic get when there is nothing to find
 ```
 
+Changes are listed in `CHANGELOG.md`; a version is tagged only once it has a dated section there.
+
 | file | job |
 |---|---|
 | `tile.py` | keyed tiles and the mark's shape |
