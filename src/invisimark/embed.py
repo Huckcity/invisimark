@@ -82,6 +82,7 @@ def embed_video(
     separately marked renders can be cut and rejoined at those points without re-encoding.
     `window=(start, seconds)` marks only that stretch, as a silent clip that starts on a keyframe.
     `tile` replaces the tile derived from (key, recipient)."""
+    media.require_h264_encoder()
     info = media.probe(src)
     w, h = info.width - info.width % 2, info.height - info.height % 2
     plane = tile_to_plane(pattern(key, recipient, profile) if tile is None else tile, h, w)

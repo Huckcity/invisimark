@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import functools
 import json
+import shutil
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -35,10 +37,37 @@ class VideoInfo:
 
 
 def _run(cmd: list[str]) -> bytes:
-    proc = subprocess.run(cmd, capture_output=True)
+    try:
+        proc = subprocess.run(cmd, capture_output=True)
+    except FileNotFoundError:
+        raise MediaError(f"{cmd[0]} is not on PATH; install ffmpeg (it provides ffmpeg and ffprobe)") from None
     if proc.returncode != 0:
         raise MediaError(f"{cmd[0]} failed: {proc.stderr.decode('utf-8', 'replace')[-600:]}")
     return proc.stdout
+
+
+@functools.cache
+def _encoders(ffmpeg: str) -> str:
+    proc = subprocess.run([ffmpeg, "-hide_banner", "-encoders"], capture_output=True)
+    return proc.stdout.decode("utf-8", "replace") if proc.returncode == 0 else ""
+
+
+def require_h264_encoder() -> None:
+    """Fail early, in words, when ffmpeg or ffprobe is missing or this ffmpeg cannot encode H.264.
+
+    Marked video is written with libx264. Some Linux distributions ship ffmpeg without it (Fedora's
+    default ffmpeg-free, for one), and without this check the failure is a traceback deep in calibration."""
+    for tool in ("ffmpeg", "ffprobe"):
+        if shutil.which(tool) is None:
+            raise MediaError(f"{tool} is not on PATH; install ffmpeg (it provides ffmpeg and ffprobe)")
+    ffmpeg = shutil.which("ffmpeg")
+    assert ffmpeg is not None
+    if not any(line.split()[1:2] == ["libx264"] for line in _encoders(ffmpeg).splitlines()):
+        raise MediaError(
+            f"the ffmpeg at {ffmpeg} has no libx264 (H.264) encoder, which marking video needs. Some Linux "
+            "distributions ship ffmpeg without it (Fedora's default ffmpeg-free, for one); install a build that "
+            "includes libx264, such as ffmpeg from RPM Fusion on Fedora. Images do not need it."
+        )
 
 
 def _rate(text: str) -> float:

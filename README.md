@@ -276,7 +276,9 @@ Using this does not by itself make anyone compliant with the AI Act. What is and
 
 ## Install
 
-Python 3.13, with `ffmpeg` and `ffprobe` on the path.
+Python 3.13, with `ffmpeg` and `ffprobe` on the path. Marking video needs an ffmpeg built with libx264; some Linux
+distributions ship one without it (Fedora's default `ffmpeg-free`, for example), and `invisimark` says so if yours
+lacks it. Images do not need it.
 
 ```
 uv tool install .          # from a checkout; gives you the `invisimark` command

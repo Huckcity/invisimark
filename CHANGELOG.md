@@ -10,6 +10,12 @@ numbers are generated from those files.
 
 ## [Unreleased]
 
+### Fixed
+
+- Marking video with an ffmpeg that has no libx264 encoder (such as Fedora's default `ffmpeg-free`) now stops
+  with a message saying so, instead of a traceback from inside calibration. A missing `ffmpeg` or `ffprobe` is
+  reported the same way.
+
 ## [0.2.0rc1] - 2026-12-02
 
 Release candidate for the first release. It exists to prove the release build end to end; it is not published to PyPI

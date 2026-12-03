@@ -130,6 +130,7 @@ def _search(evaluate) -> Calibration:
 
 def calibrate_video(src: Path | str, key: bytes, max_rms: float = 2.6, seconds: float = 5.0, label: str = LABEL) -> Calibration:
     src = Path(src)
+    media.require_h264_encoder()
     info = media.probe(src)
     start, length = pick_excerpt(src, seconds)
     with tempfile.TemporaryDirectory() as tmp:
