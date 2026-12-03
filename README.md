@@ -248,14 +248,17 @@ Measured at the default strength of 1.75 (`bench/results/ai.md`, PSNR about 43 d
 
 The search for tilts covers up to 15 degrees at 0.7x to 1.3x size, and one-axis stretches from 0.45x to 2.2x. It adds about 8 seconds to any check that does not find a mark straight away.
 
+<!-- numbers:ai-adversarial -->
 **Against someone trying to defeat it** (`bench/results/ai-adversarial.md`, 12 images):
 
 | attack | public mark still detected | private tile still verifies |
 |---|---|---|
 | **subtract the published tile** (53.9 dB, effectively invisible) | **0 / 12** | 12 / 12, when the file has one |
+| subtract it at half, 1.5 times or twice its strength | 11 / 12, 1 / 12 and 8 / 12 | not measured |
 | lift the pattern from the file and subtract it, no key needed (42.8 dB) | 7 / 12 | 7 / 12 |
 | **copy the pattern onto another image** | **11 / 12: a false "marked"** | **12 / 12: a false "verified"** |
 | heavy denoising and resampling, as a stand-in for regeneration | 11 or 12 / 12 | not measured |
+<!-- /numbers:ai-adversarial -->
 
 So the public mark helps with accidental loss, such as recompression, not with someone determined. Its key is published, which is what lets anyone check it and also what makes removal this easy. No generative model was run, so real regeneration may do much better than the stand-ins.
 

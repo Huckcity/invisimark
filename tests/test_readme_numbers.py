@@ -94,3 +94,49 @@ def test_missing_block_fails(tree: tuple[Path, Path]) -> None:
     readme, results = tree
     _edit(readme, "<!-- numbers:ai-null -->\n", "")
     assert rn.main(["check", "--readme", str(readme), "--results", str(results)]) == 2
+
+
+def test_adversarial_rows_with_different_results_are_never_merged(tree: tuple[Path, Path]) -> None:
+    _, results = tree
+    text = (results / "ai-adversarial.md").read_text().replace(
+        "| subtract x1 | 0 / 12 | 53.9 dB | - |", "| subtract x1 | 3 / 12 | 53.9 dB | - |"
+    )
+    with pytest.raises(rn.ResultsError, match="mixes different results"):
+        rn.render_ai_adversarial(text)
+
+
+def test_adversarial_attack_without_a_row_fails(tree: tuple[Path, Path]) -> None:
+    _, results = tree
+    text = (results / "ai-adversarial.md").read_text() + "| regenerate diffusion | 2 / 12 | 30.1 dB | - |\n"
+    with pytest.raises(rn.ResultsError, match=r"no ADV_ROWS row describes: \['regenerate diffusion'\]"):
+        rn.render_ai_adversarial(text)
+
+
+def test_adversarial_private_result_is_never_hidden(tree: tuple[Path, Path]) -> None:
+    _, results = tree
+    text = (results / "ai-adversarial.md").read_text().replace(
+        "| subtract x2 | 8 / 12 | 42.9 dB | - |", "| subtract x2 | 8 / 12 | 42.9 dB | 5 / 12 |"
+    )
+    with pytest.raises(rn.ResultsError, match=r"private-tile results no ADV_ROWS row shows: \['subtract x2'\]"):
+        rn.render_ai_adversarial(text)
+
+
+def test_adversarial_forgery_that_stops_working_is_not_called_false(tree: tuple[Path, Path]) -> None:
+    _, results = tree
+    text = (results / "ai-adversarial.md").read_text()
+    for attack in ("copy public mark onto another image", "copy mark and private tile onto another image"):
+        text = text.replace(f"| {attack} | 11 / 12 |", f"| {attack} | 0 / 12 |")
+    text = text.replace("| 40.6 dB | 12 / 12 |", "| 40.6 dB | 0 / 12 |")
+    out = rn.render_ai_adversarial(text)
+    assert "| **copy the pattern onto another image** | **0 / 12** | 0 / 12 |" in out
+    assert "false" not in out
+
+
+def test_adversarial_range_and_invisibility_follow_the_results(tree: tuple[Path, Path]) -> None:
+    _, results = tree
+    text = (results / "ai-adversarial.md").read_text()
+    text = text.replace("| regenerate nlmeans | 11 / 12 |", "| regenerate nlmeans | 6 / 12 |")
+    text = text.replace("| subtract x1 | 0 / 12 | 53.9 dB |", "| subtract x1 | 0 / 12 | 44.0 dB |")
+    out = rn.render_ai_adversarial(text)
+    assert "| 6 to 12 / 12 | not measured |" in out
+    assert "(44.0 dB)" in out and "effectively invisible" not in out

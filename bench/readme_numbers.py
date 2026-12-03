@@ -70,6 +70,59 @@ AI_GROUPS: list[tuple[str, tuple[str, ...]]] = [
 ]
 
 
+# How the adversarial table groups attacks from ai-adversarial.md. Each row lists its attacks, how their
+# "still detected" results are shown when there are several ("same": they must agree; "range": lowest and
+# highest; "list": each in order), which attack's PSNR goes in the label, and which attack supplies the
+# private-tile column. Every attack must be in exactly one row, and every private-tile result must be shown.
+@dataclass(frozen=True)
+class AdvRow:
+    label: str
+    attacks: tuple[str, ...]
+    show: str = "same"  # same | range | list
+    psnr_from: str | None = None
+    private_from: str | None = None
+    private_note: str = ""
+    bold: bool = False  # the rows that defeat the mark or forge it
+    forged: bool = False  # a detection here is a false "marked", not a success
+
+
+ADV_ROWS: list[AdvRow] = [
+    AdvRow(
+        "subtract the published tile",
+        ("subtract x1", "subtract public tile from a file with a private tile"),
+        psnr_from="subtract x1",
+        private_from="subtract public tile from a file with a private tile",
+        private_note="when the file has one",
+        bold=True,
+    ),
+    AdvRow(
+        "subtract it at half, 1.5 times or twice its strength",
+        ("subtract x0.5", "subtract x1.5", "subtract x2"),
+        show="list",
+    ),
+    AdvRow(
+        "lift the pattern from the file and subtract it, no key needed",
+        ("lift the whole pattern from one file and subtract it",),
+        psnr_from="lift the whole pattern from one file and subtract it",
+        private_from="lift the whole pattern from one file and subtract it",
+    ),
+    AdvRow(
+        "copy the pattern onto another image",
+        ("copy public mark onto another image", "copy mark and private tile onto another image"),
+        private_from="copy mark and private tile onto another image",
+        bold=True,
+        forged=True,
+    ),
+    AdvRow(
+        "heavy denoising and resampling, as a stand-in for regeneration",
+        ("regenerate nlmeans", "regenerate bilateral", "regenerate median5", "regenerate quarter_and_back",
+         "regenerate blur3_sharpen", "regenerate noise12_median3"),
+        show="range",
+    ),
+]
+INVISIBLE_DB = 50.0  # a label calls a change "effectively invisible" only at or above this PSNR
+
+
 class ResultsError(ValueError):
     """A results file is missing something the README needs, or has something it cannot describe."""
 
@@ -291,6 +344,80 @@ def render_ai_table(text: str) -> str:
         lines.append(f"| {f'**{label}**' if got == 0 else label} | {cell} |")
     return "\n".join(lines)
 
+def _counts(values: list[int], total: int, show: str, what: str) -> str:
+    if show == "same":
+        if len(set(values)) != 1:
+            raise ResultsError(f"the ADV_ROWS row {what!r} mixes different results {values}; split it or show a range")
+        return f"{values[0]} / {total}"
+    if show == "range":
+        lo, hi = min(values), max(values)
+        if lo == hi:
+            return f"{lo} / {total}"
+        return f"{lo} or {hi} / {total}" if hi - lo == 1 else f"{lo} to {hi} / {total}"
+    if show == "list":
+        cells = [f"{v} / {total}" for v in values]
+        return cells[0] if len(cells) == 1 else ", ".join(cells[:-1]) + " and " + cells[-1]
+    raise ResultsError(f"unknown show mode {show!r}")
+
+
+def render_ai_adversarial(text: str) -> str:
+    if "No generative model was run" not in text:
+        raise ResultsError("ai-adversarial.md no longer says no generative model was run; the README prose says so")
+    rows: dict[str, tuple[int, int, float, str]] = {}  # attack -> (detected, total, psnr, private cell)
+    for line in text.splitlines():
+        if (cells := _table_rows(line)) and (m := re.fullmatch(r"(\d+) / (\d+)", cells[1])):
+            pm = re.fullmatch(r"([0-9.]+) dB", cells[2])
+            if not pm or len(cells) != 4:
+                raise ResultsError(f"ai-adversarial.md: cannot read the row for {cells[0]!r}")
+            rows[cells[0]] = (int(m.group(1)), int(m.group(2)), float(pm.group(1)), cells[3])
+    if not rows:
+        raise ResultsError("no attacks found in ai-adversarial.md")
+    totals = {t for _, t, _, _ in rows.values()}
+    if len(totals) != 1:
+        raise ResultsError(f"ai-adversarial.md attacks ran on different numbers of images: {sorted(totals)}")
+    total = totals.pop()
+    grouped = [a for r in ADV_ROWS for a in r.attacks]
+    if dupes := sorted({a for a in grouped if grouped.count(a) > 1}):
+        raise ResultsError(f"attacks in more than one ADV_ROWS row: {dupes}")
+    if missing := sorted(set(rows) - set(grouped)):
+        raise ResultsError(f"ai-adversarial.md has attacks no ADV_ROWS row describes: {missing}")
+    if gone := sorted(set(grouped) - set(rows)):
+        raise ResultsError(f"ADV_ROWS names attacks that ai-adversarial.md does not have: {gone}")
+    shown_private = {r.private_from for r in ADV_ROWS if r.private_from}
+    if hidden := sorted(a for a, (_, _, _, p) in rows.items() if p != "-" and a not in shown_private):
+        raise ResultsError(f"private-tile results no ADV_ROWS row shows: {hidden}")
+    lines = [
+        f"**Against someone trying to defeat it** (`bench/results/ai-adversarial.md`, {total} images):",
+        "",
+        "| attack | public mark still detected | private tile still verifies |",
+        "|---|---|---|",
+    ]
+    for r in ADV_ROWS:
+        if r.psnr_from and r.psnr_from not in r.attacks or r.private_from and r.private_from not in r.attacks:
+            raise ResultsError(f"the ADV_ROWS row {r.label!r} takes a figure from an attack it does not list")
+        label = f"**{r.label}**" if r.bold else r.label
+        if r.psnr_from:
+            psnr = rows[r.psnr_from][2]
+            label += f" ({psnr:.1f} dB{', effectively invisible' if psnr >= INVISIBLE_DB else ''})"
+        public = _counts([rows[a][0] for a in r.attacks], total, r.show, r.label)
+        if r.forged and public != f"0 / {total}":
+            public += ': a false "marked"'
+        if r.bold:
+            public = f"**{public}**"
+        if r.private_from:
+            private = rows[r.private_from][3]
+            if not re.fullmatch(r"\d+ / \d+", private):
+                raise ResultsError(f"ai-adversarial.md: {r.private_from!r} has no private-tile result")
+            if r.forged and not private.startswith("0 "):
+                private = f'**{private}: a false "verified"**'
+            elif r.private_note:
+                private += f", {r.private_note}"
+        else:
+            private = "not measured"
+        lines.append(f"| {label} | {public} | {private} |")
+    return "\n".join(lines)
+
+
 
 def render_ai_null(text: str) -> str:
     variants, sources = _need(r"^(\d+) unmarked image variants, (\d+) source images", text, "the corpus line").groups()
@@ -311,6 +438,7 @@ BLOCKS = {
     "images": ("images.md", render_images),
     "null-study": ("null_study.txt", render_null_study),
     "ai-table": ("ai.md", render_ai_table),
+    "ai-adversarial": ("ai-adversarial.md", render_ai_adversarial),
     "ai-null": ("ai-null.txt", render_ai_null),
 }
 
