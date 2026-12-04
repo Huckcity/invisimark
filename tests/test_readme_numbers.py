@@ -140,3 +140,27 @@ def test_adversarial_range_and_invisibility_follow_the_results(tree: tuple[Path,
     out = rn.render_ai_adversarial(text)
     assert "| 6 to 12 / 12 | not measured |" in out
     assert "(44.0 dB)" in out and "effectively invisible" not in out
+
+
+def test_transcript_is_the_recorded_session(tree: tuple[Path, Path]) -> None:
+    _, results = tree
+    text = (results / "transcript.md").read_text()
+    out = rn.render_transcript(text)
+    session = text.split("```\n", 1)[1].split("\n```", 1)[0]
+    assert out.startswith("```\n" + session + "\n```\n")
+    assert "`bench/results/transcript.md`" in out and "did not name" not in out
+
+
+def test_transcript_that_misses_the_leaker_says_so(tree: tuple[Path, Path]) -> None:
+    _, results = tree
+    text = (results / "transcript.md").read_text().replace(
+        "=> traced to: bob", "=> marked, but no candidate stands out; do not accuse anyone on this evidence."
+    )
+    assert "In this run, trace did not name bob." in rn.render_transcript(text)
+
+
+def test_transcript_without_a_trace_fails(tree: tuple[Path, Path]) -> None:
+    _, results = tree
+    text = (results / "transcript.md").read_text().replace("$ invisimark trace", "$ invisimark inspect")
+    with pytest.raises(rn.ResultsError, match="no `invisimark trace`"):
+        rn.render_transcript(text)

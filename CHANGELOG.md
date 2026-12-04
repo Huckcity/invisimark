@@ -10,6 +10,12 @@ numbers are generated from those files.
 
 ## [Unreleased]
 
+### Changed
+
+- The `keygen` / `issue` / `trace` example at the top of the README is now a recorded run on open test footage
+  (`bench/results/transcript.md`, re-recorded by `bench/transcript.py` with the weekly video benchmark) instead of
+  illustrative numbers.
+
 ### Fixed
 
 - Marking video with an ffmpeg that has no libx264 encoder (such as Fedora's default `ffmpeg-free`) now stops
