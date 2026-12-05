@@ -10,8 +10,19 @@ numbers are generated from those files.
 
 ## [Unreleased]
 
+## [0.2.0rc2] - 2026-12-05
+
+Second release candidate. The C2PA detector URL is now the one the final release will carry, and the release build
+rehearses the PyPI upload (`uv publish --dry-run`). Not published.
+
 ### Changed
 
+- The C2PA manifest's `app.invisimark.marking` assertion now names `https://github.com/Huckcity/invisimark` as the
+  `detector`, instead of `https://invisimark.app`, which has never served a detector. The repository holds the
+  specification and the reference detector, and a repository URL cannot lapse and be bought by someone else the way a
+  domain can. Files marked with 0.2.0rc1 or an earlier source build keep the old URL; neither was published. The
+  package metadata now lists the source, specification and changelog URLs. `invisimark check --json` reports the
+  manifest's `detector`.
 - The `keygen` / `issue` / `trace` example at the top of the README is now a recorded run on open test footage
   (`bench/results/transcript.md`, re-recorded by `bench/transcript.py` with the weekly video benchmark) instead of
   illustrative numbers.

@@ -63,6 +63,19 @@ def test_changing_a_signed_file_breaks_the_signature_but_the_watermark_remains(t
     assert any("does not validate" in line for line in ai.check(out).summary)
 
 
+def test_the_manifest_names_the_public_repository_as_the_detector(tmp_path, signing, source):
+    # The detector URL outlives every marked file, so it must be one nobody else can ever own: the public repository,
+    # the same URL the package publishes as its source. A domain can lapse and be bought by someone else.
+    import tomllib
+    from pathlib import Path
+
+    pyproject = tomllib.loads((Path(__file__).parents[1] / "pyproject.toml").read_text())
+    assert ai.DETECTOR == pyproject["project"]["urls"]["Source"] == "https://github.com/Huckcity/invisimark"
+    out = tmp_path / "out.png"
+    ai.mark(source, out, signing=signing)
+    assert ai.read_manifest(out)["detector"] == ai.DETECTOR
+
+
 def test_trust_anchors_decide_whether_a_signer_is_trusted(tmp_path, signing, source):
     out = tmp_path / "out.jpg"
     ai.mark(source, out, signing=signing)

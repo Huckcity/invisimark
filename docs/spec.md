@@ -47,7 +47,7 @@ Tile the pattern from the top-left pixel and multiply it by the activity mask in
 
 ## Signed metadata
 
-`invisimark mark` attaches a C2PA manifest, signed last so that its hash covers the final bytes. It declares the file with the IPTC digital source type `trainedAlgorithmicMedia` (generated) or `compositeWithTrainedAlgorithmicMedia` (manipulated). An `app.invisimark.marking` assertion records the watermark scheme and any provider, system and model names supplied.
+`invisimark mark` attaches a C2PA manifest, signed last so that its hash covers the final bytes. It declares the file with the IPTC digital source type `trainedAlgorithmicMedia` (generated) or `compositeWithTrainedAlgorithmicMedia` (manipulated). An `app.invisimark.marking` assertion records the watermark scheme, the `detector` (the URL of the public repository, https://github.com/Huckcity/invisimark, where this specification and the reference detector live) and any provider, system and model names supplied.
 
 Those names are the signer's own statement. A valid signature shows the manifest is unchanged, and the signer's identity is only verified when the certificate chains to a trust list the reader has loaded.
 

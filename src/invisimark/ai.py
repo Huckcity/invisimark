@@ -32,7 +32,10 @@ AI_KEY = hashlib.sha256(b"invisimark.ai-marking.v1").digest()
 AI_LABEL = "ai-generated"
 PROVIDER_LABEL = "provider"
 SCHEME = "invisimark-public-v1"
-DETECTOR = "https://invisimark.app"
+# Written into every signed manifest, so it must outlive any domain or hosted service: the public repository holds the
+# specification and the reference detector, and it is never renamed or deleted. Changing it breaks the link in every file
+# already marked, so treat a change as a migration.
+DETECTOR = "https://github.com/Huckcity/invisimark"
 
 IPTC = "http://cv.iptc.org/newscodes/digitalsourcetype/"
 GENERATED = IPTC + "trainedAlgorithmicMedia"
@@ -268,6 +271,7 @@ def read_manifest(path: Path | str, trust_anchors: str | None = None) -> dict:
         "provider": origin.get("provider"),
         "system": origin.get("system"),
         "model": origin.get("model"),
+        "detector": origin.get("detector"),
     }
 
 

@@ -1,6 +1,6 @@
 [project]
 name = "invisimark"
-version = "0.2.0rc1"
+version = "0.2.0rc2"
 description = "Invisible watermarks for images and video: trace which copy leaked, or mark AI-generated output for anyone to check."
 readme = "README.md"
 license = "Apache-2.0"
@@ -19,6 +19,11 @@ dependencies = [
     "starlette>=1.7.0",
     "uvicorn>=0.54.0",
 ]
+
+[project.urls]
+Source = "https://github.com/Huckcity/invisimark"
+Specification = "https://github.com/Huckcity/invisimark/blob/main/docs/spec.md"
+Changelog = "https://github.com/Huckcity/invisimark/blob/main/CHANGELOG.md"
 
 [project.scripts]
 invisimark = "invisimark.cli:main"

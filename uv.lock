@@ -380,7 +380,7 @@ wheels = [
 
 [[package]]
 name = "invisimark"
-version = "0.2.0rc1"
+version = "0.2.0rc2"
 source = { editable = "." }
 dependencies = [
     { name = "c2pa-python" },

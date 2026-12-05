@@ -63,7 +63,7 @@ plain files on disk.
 | `IM_NOTIFY_URL` | none | where to send one-line "an upload arrived" alerts: an ntfy topic URL, a Discord or Slack webhook, or any URL that takes a POST body. Treat it as a secret |
 | `IM_NOTIFY_DETAIL` | off | `1` adds the uploaded file's name to alerts. It goes to whoever runs that service |
 | `IM_ALLOW_MANUAL_STRENGTH` | off | the public page always calibrates the mark per file and per key. A fixed strength skips that, and a weak random key can then fail even on an untouched copy (seen live) |
-| `IM_PUBLIC_URL` | none | canonical origin, e.g. `https://invisimark.app` (canonical tags, sitemap, noindex elsewhere) |
+| `IM_PUBLIC_URL` | none | canonical origin, e.g. `https://detector.example.org` (canonical tags, sitemap, noindex elsewhere). It also names the detector in signed detection results; unset, they name the public repository |
 | `IM_CONTACT` | none | the address shown for abuse reports |
 | `IM_REPORT_KEY` | none | private key from `invisimark report-key`, for signing detection results. A secret |
 | `IM_TRUST_ANCHORS_FILE` | none | PEM roots, such as the C2PA trust list. Without it, no signer is reported as trusted |
