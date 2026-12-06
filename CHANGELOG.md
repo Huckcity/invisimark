@@ -10,6 +10,16 @@ numbers are generated from those files.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-06
+
+First release, and the first published to PyPI (`uv tool install invisimark`, `pipx install invisimark` or
+`pip install invisimark`). The code is 0.2.0rc2's, so the changelog's 0.2.0rc1 and 0.2.0rc2 sections list everything
+this release contains. Files marked by this release name `https://github.com/Huckcity/invisimark` as the C2PA detector.
+
+### Changed
+
+- The README's install section starts with the PyPI package; installing from a checkout still works.
+
 ## [0.2.0rc2] - 2026-12-05
 
 Second release candidate. The C2PA detector URL is now the one the final release will carry, and the release build

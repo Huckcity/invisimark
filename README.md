@@ -289,10 +289,11 @@ distributions ship one without it (Fedora's default `ffmpeg-free`, for example),
 lacks it. Images do not need it.
 
 ```
-uv tool install .          # from a checkout; gives you the `invisimark` command
-# or
-uv sync && uv run invisimark --help
+uv tool install invisimark   # from PyPI; gives you the `invisimark` command
+# or: pipx install invisimark, or pip install invisimark into an environment of your own
 ```
+
+From a checkout of this repository: `uv tool install .`, or `uv sync && uv run invisimark --help`.
 
 ## Using it
 
