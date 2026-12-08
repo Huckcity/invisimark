@@ -10,6 +10,11 @@ numbers are generated from those files.
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-08
+
+Corrects the false-accusation figure that 0.2.0 published in its README, which is also this package's PyPI page: the
+study counted every image run twice. The code is unchanged apart from a comment.
+
 ### Added
 
 - Released versions are tagged in the public repository, starting with `v0.2.0`. Each tag is on the commit whose files
