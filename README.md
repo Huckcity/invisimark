@@ -295,6 +295,12 @@ uv tool install invisimark   # from PyPI; gives you the `invisimark` command
 
 From a checkout of this repository: `uv tool install .`, or `uv sync && uv run invisimark --help`.
 
+Every release from 0.2.0 on is tagged in this repository (`v0.2.0`, ...). Each tag's message lists the sha256 of the
+files PyPI serves, and every source file in that release's sdist and wheel is byte-identical to the file at the tagged
+commit; the release pipeline checks both before it pushes the tag. To repeat the check, download the sdist from PyPI,
+unpack it and diff it against the tagged commit: the only differences are the metadata the build writes (`PKG-INFO`,
+and a normalised `pyproject.toml`, with the original kept as `pyproject.toml.orig`).
+
 ## Using it
 
 ```

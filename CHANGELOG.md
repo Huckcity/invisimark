@@ -10,6 +10,11 @@ numbers are generated from those files.
 
 ## [Unreleased]
 
+### Added
+
+- Released versions are tagged in the public repository, starting with `v0.2.0`. Each tag is on the commit whose files
+  match the release's PyPI sdist and wheel byte for byte, and its message lists their sha256.
+
 ## [0.2.0] - 2026-12-06
 
 First release, and the first published to PyPI (`uv tool install invisimark`, `pipx install invisimark` or
