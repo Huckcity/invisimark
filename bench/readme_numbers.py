@@ -283,26 +283,47 @@ def render_images(text: str) -> str:
     return "\n".join(lines)
 
 
+def _check_null_summary(what: str, values: list[float], summary: dict[str, str]) -> None:
+    """The summary line must be what its rows say (null_study.py computes it from the rows as printed)."""
+    mean = sum(values) / len(values)
+    std = (sum((v - mean) ** 2 for v in values) / len(values)) ** 0.5
+    above = sum(v >= float(summary["thr"]) for v in values)
+    for name, got, want in (("max", max(values), float(summary["max"])), ("mean", mean, float(summary["mean"])),
+                            ("std", std, float(summary["std"]))):
+        if abs(got - want) > 0.0051:  # printed to two decimals
+            raise ResultsError(f"null_study.txt's {what} summary says {name} {want:.2f}, but its rows give {got:.2f}")
+    if above != int(summary["above"]):
+        raise ResultsError(f"null_study.txt's {what} summary says {summary['above']} runs reached {summary['thr']}, "
+                           f"but {above} of its rows did")
+
+
 def render_null_study(text: str) -> str:
-    runs, smax, smean, sstd, sthr, sabove = _need(
-        r"^(\d+) runs\. sync z: max ([0-9.]+), mean ([0-9.]+), std ([0-9.]+); above ([0-9.]+): (\d+)$",
+    sync_line = _need(
+        r"^(?P<runs>\d+) runs\. sync z: max (?P<max>[0-9.]+), mean (?P<mean>[0-9.]+), std (?P<std>[0-9.]+); "
+        r"above (?P<thr>[0-9.]+): (?P<above>\d+)$",
         text, "the sync summary line in null_study.txt",
-    ).groups()
-    wrong, imax, ithr, iabove = _need(
-        r"^best id z of (\d+) wrong candidates: max ([0-9.]+), mean [0-9.]+, std [0-9.]+; above ([0-9.]+): (\d+)$",
+    ).groupdict()
+    id_line = _need(
+        r"^best id z of (?P<wrong>\d+) wrong candidates: max (?P<max>[0-9.]+), mean (?P<mean>-?[0-9.]+), "
+        r"std (?P<std>[0-9.]+); above (?P<thr>[0-9.]+): (?P<above>\d+)$",
         text, "the identity summary line in null_study.txt",
-    ).groups()
+    ).groupdict()
+    runs, smean, sstd, smax, sthr, sabove = (sync_line[k] for k in ("runs", "mean", "std", "max", "thr", "above"))
+    wrong, imax, ithr, iabove = (id_line[k] for k in ("wrong", "max", "thr", "above"))
     # Each run is one row: a label, then its numbers. Rows the study skipped (an image it could not load) are all zero
     # and are not runs, as in null_study.py. A label measured twice means a repeat reused its key, which counts one
     # run twice and makes the evidence look stronger than it is (it did until 8 Dec 2026).
-    measured = [m["label"] for m in re.finditer(
+    measured = [m for m in re.finditer(
         r"^(?P<label>\S+)\s+sync z\s+(?P<sync>-?[0-9.]+)\s+best id z\s+(?P<id>-?[0-9.]+)\s+scale", text, re.M)
-        if float(m["sync"]) > 0 or float(m["id"]) > 0]
-    if dupes := sorted({label for label in measured if measured.count(label) > 1}):
+        if float(m["sync"]) != 0 or float(m["id"]) != 0]
+    labels = [m["label"] for m in measured]
+    if dupes := sorted({label for label in labels if labels.count(label) > 1}):
         raise ResultsError(f"null_study.txt measures {', '.join(dupes[:3])} more than once under one label; each run"
                            " needs its own key and label, or the run count overstates the evidence")
     if len(measured) != int(runs):
         raise ResultsError(f"null_study.txt lists {len(measured)} measured runs, but its summary says {runs}")
+    _check_null_summary("sync", [float(m["sync"]) for m in measured], sync_line)
+    _check_null_summary("identity", [float(m["id"]) for m in measured], id_line)
     sabove_n, iabove_n = int(sabove), int(iabove)
     sync_end = "nothing got there" if sabove_n == 0 else f"{sabove_n} of {runs} runs got there"
     verdict = (

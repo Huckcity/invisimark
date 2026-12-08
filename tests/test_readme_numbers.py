@@ -63,17 +63,68 @@ def test_unequal_attack_counts_fail(tree: tuple[Path, Path]) -> None:
         rn.render_video(text)
 
 
-def test_null_study_reports_a_false_accusation_honestly(tree: tuple[Path, Path]) -> None:
-    _, results = tree
-    text = (results / "null_study.txt").read_text()
-    runs = re.search(r"^(\d+) runs\.", text, re.M).group(1)
-    out = rn.render_null_study(text.replace("above 6.00: 0", "above 6.00: 1"))
-    assert "Nobody was named" not in out
-    assert f"1 of {runs} runs named a wrong recipient" in out
+ROW = re.compile(r"^(?P<label>\S+)\s+sync z\s+(?P<sync>-?[0-9.]+)\s+best id z\s+(?P<id>-?[0-9.]+)\s+scale", re.M)
+
+
+def _resummarise(text: str) -> str:
+    """Recompute both summary lines from the rows, as bench/null_study.py does."""
+    rows = [(float(m["sync"]), float(m["id"])) for m in ROW.finditer(text) if m["sync"] != "0.00" or m["id"] != "0.00"]
+
+    def stats(values: list[float]) -> str:
+        mean = sum(values) / len(values)
+        std = (sum((v - mean) ** 2 for v in values) / len(values)) ** 0.5
+        return f"max {max(values):.2f}, mean {mean:.2f}, std {std:.2f}"
+
+    syncs, ids = [r[0] for r in rows], [r[1] for r in rows]
+    text = re.sub(r"^\d+ runs\. sync z: max [^;]+; above 7\.5: \d+$",
+                  f"{len(rows)} runs. sync z: {stats(syncs)}; above 7.5: {sum(v >= 7.5 for v in syncs)}", text, flags=re.M)
+    return re.sub(r"^best id z of 200 wrong candidates: max [^;]+; above 6\.00: \d+$",
+                  f"best id z of 200 wrong candidates: {stats(ids)}; above 6.00: {sum(v >= 6.0 for v in ids)}", text,
+                  flags=re.M)
 
 
 def _first_image_row(text: str) -> str:
     return next(line for line in text.splitlines() if re.match(r"^\S+@\d+\s+sync z\s+[1-9]", line))
+
+
+def _with_row(text: str, row: str, sync: float, idz: float) -> str:
+    m = ROW.match(row)
+    new = row.replace(f"sync z {m['sync']:>5}", f"sync z {sync:5.2f}").replace(f"best id z {m['id']:>5}",
+                                                                              f"best id z {idz:5.2f}")
+    assert new != row
+    return text.replace(row, new, 1)
+
+
+def test_resummarise_reproduces_the_committed_summary(tree: tuple[Path, Path]) -> None:
+    _, results = tree
+    text = (results / "null_study.txt").read_text()
+    assert _resummarise(text) == text
+
+
+def test_null_study_reports_a_false_accusation_honestly(tree: tuple[Path, Path]) -> None:
+    _, results = tree
+    text = (results / "null_study.txt").read_text()
+    runs = re.search(r"^(\d+) runs\.", text, re.M).group(1)
+    accused = _resummarise(_with_row(text, _first_image_row(text), 4.0, 6.3))
+    out = rn.render_null_study(accused)
+    assert "Nobody was named" not in out
+    assert f"1 of {runs} runs named a wrong recipient" in out
+
+
+def test_null_study_summary_must_match_its_rows(tree: tuple[Path, Path]) -> None:
+    """The README quotes the summary, so a summary its rows do not support must fail, whichever number is off."""
+    _, results = tree
+    text = (results / "null_study.txt").read_text()
+    with pytest.raises(rn.ResultsError, match=r"identity summary says max [0-9.]+, but its rows give 6.30"):
+        rn.render_null_study(_with_row(text, _first_image_row(text), 4.0, 6.3))     # a row nobody resummarised
+    with pytest.raises(rn.ResultsError, match="identity summary says 1 runs reached 6.00, but 0 of its rows did"):
+        rn.render_null_study(text.replace("above 6.00: 0", "above 6.00: 1"))      # the old test's shortcut
+    with pytest.raises(rn.ResultsError, match="sync summary says (max|mean)"):
+        rn.render_null_study(_with_row(text, _first_image_row(text), 7.2, 1.0))
+    sync = re.search(r"^\d+ runs\. sync z: .*$", text, re.M).group(0)
+    lowered = re.sub(r"std [0-9.]+", "std 0.10", sync)
+    with pytest.raises(rn.ResultsError, match="sync summary says std 0.10"):
+        rn.render_null_study(text.replace(sync, lowered))
 
 
 def test_null_study_run_counted_twice_fails(tree: tuple[Path, Path]) -> None:

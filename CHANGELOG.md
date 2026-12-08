@@ -10,6 +10,15 @@ numbers are generated from those files.
 
 ## [Unreleased]
 
+### Changed
+
+- The false-accusation study now runs whole, every week, in one CI run on the pinned open clips (each clip unmarked,
+  and marked as the video benchmark marks it) and the sample images, so every run the README counts comes from one
+  recorded commit and ffmpeg build. Until now its video runs came from a run on 3 October whose commit and ffmpeg
+  build were not recorded. A video run's wrong key no longer depends on where the file is, so a rerun of
+  `bench/null_study.py` anywhere uses the same keys, and `bench/readme_numbers.py` checks every figure in the study's
+  summary against its rows.
+
 ## [0.2.1] - 2026-12-08
 
 Corrects the false-accusation figure that 0.2.0 published in its README, which is also this package's PyPI page: the
