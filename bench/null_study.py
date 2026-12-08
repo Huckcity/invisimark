@@ -25,6 +25,9 @@ sys.path.insert(0, str(Path(__file__).parent))
 from attacks import ATTACKS  # noqa: E402
 
 WRONG_KEY = b"a-key-that-never-touched-these"
+# Image run seeds are i*7+j for image i and size j (at most 172), plus KEY_STRIDE per extra key, so repeat 0 keeps
+# the keys of the first published runs and every repeat gets a key of its own (two bytes: at most 65 repeats).
+KEY_STRIDE = 1000
 ATTACK_SET = ["none", "crf34", "360p", "up1080p", "zoom80", "screenrec", "blur2", "grain"]
 CANDIDATES = [f"user{i}" for i in range(200)]
 
@@ -39,12 +42,14 @@ def video_job(args: tuple[str, str, str]) -> tuple[str, float, bool, float, floa
 
 def image_job(args: tuple[str, int, int]) -> tuple[str, float, bool, float, float]:
     name, size, key_seed = args
+    repeat = key_seed // KEY_STRIDE
+    label = f"{name}@{size}" + (f"/k{repeat + 1}" if repeat else "")   # one label per run, so none is counted twice
     from skimage import data
 
     try:
         img = getattr(data, name)()
     except Exception:
-        return f"{name}@{size}", 0.0, False, 1.0, 0.0     # needs a download we do not have; skip
+        return label, 0.0, False, 1.0, 0.0     # needs a download we do not have; skip
     img = np.asarray(img)
     if img.dtype == bool:
         img = img.astype(np.uint8) * 255
@@ -55,12 +60,12 @@ def image_job(args: tuple[str, int, int]) -> tuple[str, float, bool, float, floa
         img = np.stack([img] * 3, -1)
     img = img[..., :3]
     if img.ndim != 3 or min(img.shape[:2]) < 16:
-        return f"{name}@{size}", 0.0, False, 1.0, 0.0
+        return label, 0.0, False, 1.0, 0.0
     img = cv2.resize(img, None, fx=size / max(img.shape[:2]), fy=size / max(img.shape[:2]))
     gray = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY).astype(np.float32)
     key = WRONG_KEY + key_seed.to_bytes(2, "little")    # a different key each time: tiles are random, so detectability is too
     rep = detect.detect_frames([gray], key, CANDIDATES, sync_min_z=-1.0)
-    return f"{name}@{size}", rep.sync_z, rep.marked, rep.scale, rep.matches[0].z
+    return label, rep.sync_z, rep.marked, rep.scale, rep.matches[0].z
 
 
 def main() -> int:
@@ -75,8 +80,12 @@ def main() -> int:
     names = ["astronaut", "camera", "coffee", "chelsea", "rocket", "brick", "grass", "gravel", "moon", "page", "text",
              "retina", "immunohistochemistry", "colorwheel", "coins", "clock", "horse", "cell", "checkerboard", "logo",
              "motorcycle_left", "microaneurysms", "lily", "eagle", "hubble_deep_field"]
-    image_jobs = [(n, s, i * 7 + j) for i, n in enumerate(names) for j, s in enumerate((480, 640, 960, 1280, 1920))
-                  for _ in range(opts.key_repeats)]
+    if not 1 <= opts.key_repeats <= 65:
+        ap.error("--key-repeats must be between 1 and 65")
+    image_jobs = [(n, s, i * 7 + j + KEY_STRIDE * r) for i, n in enumerate(names)
+                  for j, s in enumerate((480, 640, 960, 1280, 1920)) for r in range(opts.key_repeats)]
+    # The same image, size and key give the same numbers, so a repeated key would only count one run twice.
+    assert len({seed for _, _, seed in image_jobs}) == len(image_jobs), "every image run needs its own wrong key"
     rows = []
     with ProcessPoolExecutor(opts.workers) as pool:
         for row in pool.map(video_job, jobs):

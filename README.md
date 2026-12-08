@@ -92,10 +92,10 @@ include JPEG quality 30, 80% and 60% crops, half size, a chat-app resize-and-rec
 combined worst case. The 60% crop and the stacked worst case are what the small photos miss.
 
 <!-- numbers:null-study -->
-**False accusations** (`bench/results/null_study.txt`): 260 runs on unmarked images and videos, and on marked videos
-traced with a wrong key, a different random key each time. The sync statistic had a mean of 5.0, a standard deviation of
-0.6 and a maximum of 6.6; it needs 7.5 to count as a mark on its own, and nothing got there. The best of 200 wrong names
-scored 4.4 at most against a threshold of 6.0. Nobody was named, and nothing was called marked.
+**False accusations** (`bench/results/null_study.txt`): 280 runs on unmarked images and videos, and on marked videos
+traced with a wrong key, a different wrong key for each run. The sync statistic had a mean of 5.0, a standard deviation
+of 0.7 and a maximum of 6.6; it needs 7.5 to count as a mark on its own, and nothing got there. The best of 200 wrong
+names scored 4.4 at most against a threshold of 6.0. Nobody was named, and nothing was called marked.
 <!-- /numbers:null-study -->
 
 **Speed**: marking a 10 s 720p clip takes about 8-10 s per recipient, plus 35-50 s of calibration once per master.

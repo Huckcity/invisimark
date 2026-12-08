@@ -30,7 +30,7 @@ from .tile import DEFAULT, TILE, Profile, id_tile, sync_tile
 
 DECOYS = 1500
 SYNC_GATE = 5.5                 # below this the alignment is noise and no candidate is scored
-SYNC_SURE = 7.5                 # sync alone this strong means marked; a null of 260 runs peaked at 6.6 (mean 5.0, sd 0.64)
+SYNC_SURE = 7.5                 # sync alone this strong means marked; a null of 280 runs peaked at 6.6 (mean 5.0, sd 0.65)
 SIGMA_LO = 0.8
 COARSE_CANON = 1024             # canonical pixels (eight tiles) of picture the coarse scale walk looks at
 REFINE_CANON = 2048             # and the fine alignment

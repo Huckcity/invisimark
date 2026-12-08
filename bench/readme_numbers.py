@@ -292,6 +292,17 @@ def render_null_study(text: str) -> str:
         r"^best id z of (\d+) wrong candidates: max ([0-9.]+), mean [0-9.]+, std [0-9.]+; above ([0-9.]+): (\d+)$",
         text, "the identity summary line in null_study.txt",
     ).groups()
+    # Each run is one row: a label, then its numbers. Rows the study skipped (an image it could not load) are all zero
+    # and are not runs, as in null_study.py. A label measured twice means a repeat reused its key, which counts one
+    # run twice and makes the evidence look stronger than it is (it did until 8 Dec 2026).
+    measured = [m["label"] for m in re.finditer(
+        r"^(?P<label>\S+)\s+sync z\s+(?P<sync>-?[0-9.]+)\s+best id z\s+(?P<id>-?[0-9.]+)\s+scale", text, re.M)
+        if float(m["sync"]) > 0 or float(m["id"]) > 0]
+    if dupes := sorted({label for label in measured if measured.count(label) > 1}):
+        raise ResultsError(f"null_study.txt measures {', '.join(dupes[:3])} more than once under one label; each run"
+                           " needs its own key and label, or the run count overstates the evidence")
+    if len(measured) != int(runs):
+        raise ResultsError(f"null_study.txt lists {len(measured)} measured runs, but its summary says {runs}")
     sabove_n, iabove_n = int(sabove), int(iabove)
     sync_end = "nothing got there" if sabove_n == 0 else f"{sabove_n} of {runs} runs got there"
     verdict = (
@@ -301,7 +312,7 @@ def render_null_study(text: str) -> str:
     )
     return textwrap.fill(
         f"**False accusations** (`bench/results/null_study.txt`): {runs} runs on unmarked images and videos, and on "
-        "marked videos traced with a wrong key, a different random key each time. The sync statistic had a mean of "
+        "marked videos traced with a wrong key, a different wrong key for each run. The sync statistic had a mean of "
         f"{float(smean):.1f}, a standard deviation of {float(sstd):.1f} and a maximum of {float(smax):.1f}; it needs "
         f"{float(sthr):g} to count as a mark on its own, and {sync_end}. The best of {wrong} wrong names scored "
         f"{float(imax):.1f} at most against a threshold of {float(ithr):.1f}. {verdict}",

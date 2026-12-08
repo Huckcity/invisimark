@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -64,10 +65,38 @@ def test_unequal_attack_counts_fail(tree: tuple[Path, Path]) -> None:
 
 def test_null_study_reports_a_false_accusation_honestly(tree: tuple[Path, Path]) -> None:
     _, results = tree
-    text = (results / "null_study.txt").read_text().replace("above 6.00: 0", "above 6.00: 1")
-    out = rn.render_null_study(text)
+    text = (results / "null_study.txt").read_text()
+    runs = re.search(r"^(\d+) runs\.", text, re.M).group(1)
+    out = rn.render_null_study(text.replace("above 6.00: 0", "above 6.00: 1"))
     assert "Nobody was named" not in out
-    assert "1 of 260 runs named a wrong recipient" in out
+    assert f"1 of {runs} runs named a wrong recipient" in out
+
+
+def _first_image_row(text: str) -> str:
+    return next(line for line in text.splitlines() if re.match(r"^\S+@\d+\s+sync z\s+[1-9]", line))
+
+
+def test_null_study_run_counted_twice_fails(tree: tuple[Path, Path]) -> None:
+    """A repeat that reuses its key prints the same label twice; that run must not count twice (the 260-run bug)."""
+    _, results = tree
+    text = (results / "null_study.txt").read_text()
+    row = _first_image_row(text)
+    runs = int(re.search(r"^(\d+) runs\.", text, re.M).group(1))
+    doubled = text.replace(row, f"{row}\n{row}", 1).replace(f"{runs} runs.", f"{runs + 1} runs.")
+    with pytest.raises(rn.ResultsError, match="more than once under one label"):
+        rn.render_null_study(doubled)
+
+
+def test_null_study_summary_must_count_its_rows(tree: tuple[Path, Path]) -> None:
+    _, results = tree
+    text = (results / "null_study.txt").read_text()
+    dropped = text.replace(_first_image_row(text) + "\n", "", 1)
+    with pytest.raises(rn.ResultsError, match="but its summary says"):
+        rn.render_null_study(dropped)
+    skipped = text.replace(_first_image_row(text), "notanimage@480                     sync z  0.00  best id z  0.00"
+                           "  scale 1.000", 1)
+    with pytest.raises(rn.ResultsError, match="but its summary says"):  # a skipped image is not a run
+        rn.render_null_study(skipped)
 
 
 def test_ai_rows_with_different_results_are_never_merged(tree: tuple[Path, Path]) -> None:

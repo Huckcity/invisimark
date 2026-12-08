@@ -15,6 +15,14 @@ numbers are generated from those files.
 - Released versions are tagged in the public repository, starting with `v0.2.0`. Each tag is on the commit whose files
   match the release's PyPI sdist and wheel byte for byte, and its message lists their sha256.
 
+### Fixed
+
+- The false-accusation study (`bench/null_study.py`) gave both of its key repeats for an image the same wrong key, so
+  every image measurement was run and counted twice: the README said 260 runs where 150 were distinct. Each repeat now
+  has its own key and label, and `bench/readme_numbers.py` refuses a results file that counts one run twice. The image
+  half was rerun in CI with two different keys per image and size: 280 runs, and still no false accusation
+  (`bench/results/null_study.txt` says what ran where).
+
 ## [0.2.0] - 2026-12-06
 
 First release, and the first published to PyPI (`uv tool install invisimark`, `pipx install invisimark` or
